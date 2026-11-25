@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://firebaseinstallations.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;">
+  <meta name="referrer" content="no-referrer">
+  <title>Admin Panel | SAI Mobile Repairing</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/logo/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/responsive.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin-body">
+  <!-- Auth Loading Screen -->
+  <section id="admin-auth-loading" class="admin-auth-screen">
+    <div class="loader-wrap">
+      <div class="dot-grid-wave" aria-hidden="true">
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+      </div>
+      <p class="loader-label">Verifying administrator session...</p>
+    </div>
+  </section>
+
+  <!-- Admin Login Screen -->
+  <section id="admin-login-screen" class="admin-auth-screen hidden">
+    <div class="admin-auth-card">
+      <div class="admin-auth-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="2" width="12" height="20" rx="2"></rect>
+            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+          </svg>
+        </span>
+        <div>
+          <h1 style="font-size: 1.25rem; margin: 0;">SAI Mobile Repairing</h1>
+          <span style="font-size: 0.82rem; color: var(--color-text-muted);">Administrator Sign In</span>
+        </div>
+      </div>
+
+      <div id="admin-login-alert" class="alert hidden" role="alert"></div>
+
+      <form id="admin-login-form" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="admin-email">Admin Email</label>
+          <input id="admin-email" class="form-control" type="email" required autocomplete="username" placeholder="Enter administrator email">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="admin-password">Password</label>
+          <input id="admin-password" class="form-control" type="password" required autocomplete="current-password" placeholder="Enter password">
+        </div>
+
+        <button id="admin-login-btn" class="btn btn-primary btn-block" type="submit">Sign In to Dashboard</button>
+      </form>
+
+      <div style="margin-top: 1.25rem; text-align: center;">
+        <a href="../index.html" style="font-size: 0.86rem; color: var(--color-text-muted);">Return to Public Website</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Admin Dashboard Shell -->
+  <div id="admin-dashboard-shell" class="admin-shell hidden">
+    <div id="admin-sidebar-backdrop" class="admin-sidebar-backdrop"></div>
+
+    <aside id="admin-sidebar" class="admin-sidebar" aria-label="Admin navigation">
+      <div class="admin-sidebar-header">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <span class="brand-mark" style="width: 32px; height: 32px;" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="2" width="12" height="20" rx="2"></rect>
+              <line x1="12" y1="18" x2="12.01" y2="18"></line>
+            </svg>
+          </span>
+          <div>
+            <strong style="font-size: 0.94rem; display: block;">Admin Panel</strong>
+            <span style="font-size: 0.74rem; color: var(--color-text-muted);">SAI Mobile Repairing</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="admin-nav">
+        <button class="admin-nav-btn active" type="button" data-section="dashboard">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          <span>Dashboard</span>
+        </button>
+
+        <button class="admin-nav-btn" type="button" data-section="products">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+          <span>Products</span>
+        </button>
+
+        <button class="admin-nav-btn" type="button" data-section="services">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+          <span>Services</span>
+        </button>
+
+        <button class="admin-nav-btn" type="button" data-section="gallery">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+          <span>Gallery</span>
+        </button>
+
+        <button class="admin-nav-btn" type="button" data-section="categories">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+          <span>Categories</span>
+        </button>
+
+        <button class="admin-nav-btn" type="button" data-section="settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          <span>Site Settings</span>
+        </button>
+
+        <button class="admin-nav-btn" type="button" data-section="enquiries">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          <span>Messages / Enquiries</span>
+        </button>
+
+        <button id="admin-logout-nav-btn" class="admin-nav-btn danger-btn" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+          <span>Logout</span>
+        </button>
+      </nav>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div class="admin-topbar-left">
+          <button id="admin-sidebar-toggle" class="icon-btn admin-sidebar-toggle" type="button" aria-label="Toggle admin menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <h2 id="admin-page-title" style="margin: 0; font-size: 1.15rem;">Dashboard</h2>
+        </div>
+
+        <div class="header-actions">
+          <span id="admin-user-email" class="admin-user-pill"></span>
+          <a class="btn btn-secondary btn-sm" href="../index.html" target="_blank" rel="noopener noreferrer">View Public Site</a>
+          <button id="admin-theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        <!-- Section 1: Dashboard Overview -->
+        <section id="section-dashboard" class="admin-section">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">Total Products</div>
+              <div id="stat-total-products" class="stat-value">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Published Products</div>
+              <div id="stat-published-products" class="stat-value">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Total Services</div>
+              <div id="stat-total-services" class="stat-value">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Published Services</div>
+              <div id="stat-published-services" class="stat-value">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Gallery Entries</div>
+              <div id="stat-total-gallery" class="stat-value">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Total Enquiries</div>
+              <div id="stat-total-enquiries" class="stat-value">0</div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h3 style="margin-bottom: 0.5rem;">Quick Actions</h3>
+            <p style="margin-bottom: 1rem;">Manage your store catalog and site configuration in real time. All changes sync directly to the public website via Cloud Firestore.</p>
+            <div class="table-actions">
+              <button class="btn btn-primary btn-sm" type="button" data-quick-add="product">Add Product</button>
+              <button class="btn btn-primary btn-sm" type="button" data-quick-add="service">Add Service</button>
+              <button class="btn btn-primary btn-sm" type="button" data-quick-add="gallery">Add Gallery Entry</button>
+              <button class="btn btn-secondary btn-sm" type="button" data-quick-nav="settings">Edit Site Settings</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Products -->
+        <section id="section-products" class="admin-section hidden">
+          <div class="panel-header">
+            <div class="search-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input id="admin-products-search" class="search-input" type="search" placeholder="Search products...">
+            </div>
+            <button id="add-product-btn" class="btn btn-primary" type="button">Add Product</button>
+          </div>
+          <div class="panel-card">
+            <div id="admin-products-table-wrap" class="table-responsive"></div>
+          </div>
+        </section>
+
+        <!-- Section 3: Services -->
+        <section id="section-services" class="admin-section hidden">
+          <div class="panel-header">
+            <div class="search-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input id="admin-services-search" class="search-input" type="search" placeholder="Search services...">
+            </div>
+            <button id="add-service-btn" class="btn btn-primary" type="button">Add Service</button>
+          </div>
+          <div class="panel-card">
+            <div id="admin-services-table-wrap" class="table-responsive"></div>
+          </div>
+        </section>
+
+        <!-- Section 4: Gallery -->
+        <section id="section-gallery" class="admin-section hidden">
+          <div class="panel-header">
+            <div class="search-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input id="admin-gallery-search" class="search-input" type="search" placeholder="Search gallery...">
+            </div>
+            <button id="add-gallery-btn" class="btn btn-primary" type="button">Add Gallery Entry</button>
+          </div>
+          <div class="panel-card">
+            <div id="admin-gallery-table-wrap" class="table-responsive"></div>
+          </div>
+        </section>
+
+        <!-- Section 5: Categories -->
+        <section id="section-categories" class="admin-section hidden">
+          <div class="panel-header">
+            <p style="margin: 0; color: var(--color-text-muted);">Organize products, services, and gallery entries with dynamic categories.</p>
+            <button id="add-category-btn" class="btn btn-primary" type="button">Add Category</button>
+          </div>
+          <div class="panel-card">
+            <div id="admin-categories-table-wrap" class="table-responsive"></div>
+          </div>
+        </section>
+
+        <!-- Section 6: Site Settings -->
+        <section id="section-settings" class="admin-section hidden">
+          <div class="panel-card">
+            <h3 style="margin-bottom: 1rem;">Business and Homepage Settings</h3>
+            <form id="admin-settings-form" novalidate>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label" for="set-business-name">Business Name</label>
+                  <input id="set-business-name" class="form-control" type="text" maxlength="150">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="set-owner-name">Owner Name</label>
+                  <input id="set-owner-name" class="form-control" type="text" maxlength="120">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="set-phone">Phone Number</label>
+                  <input id="set-phone" class="form-control" type="text" maxlength="40">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="set-whatsapp">WhatsApp Number (with country code)</label>
+                  <input id="set-whatsapp" class="form-control" type="text" maxlength="40">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="set-email">Email</label>
+                  <input id="set-email" class="form-control" type="email" maxlength="150">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="set-maps-url">Google Maps HTTPS URL</label>
+                  <input id="set-maps-url" class="form-control" type="url" maxlength="2000">
+                </div>
+                <div class="form-group form-group-full">
+                  <label class="form-label" for="set-address">Business Address</label>
+                  <input id="set-address" class="form-control" type="text" maxlength="500">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="set-hours-morning">Morning Hours</label>
+                  <input id="set-hours-morning" class="form-control" type="text" maxlength="100">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="set-hours-evening">Evening Hours</label>
+                  <input id="set-hours-evening" class="form-control" type="text" maxlength="100">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="set-hours-days">Open Days</label>
+                  <input id="set-hours-days" class="form-control" type="text" maxlength="150">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="set-logo-url">Website Logo HTTPS URL (Optional)</label>
+                  <input id="set-logo-url" class="form-control" type="url" maxlength="2000" placeholder="https://...">
+                </div>
+                <div class="form-group form-group-full">
+                  <label class="form-label" for="set-hero-title">Homepage Hero Title</label>
+                  <input id="set-hero-title" class="form-control" type="text" maxlength="200">
+                </div>
+                <div class="form-group form-group-full">
+                  <label class="form-label" for="set-hero-description">Homepage Hero Description</label>
+                  <textarea id="set-hero-description" class="form-control" maxlength="1000"></textarea>
+                </div>
+                <div class="form-group form-group-full">
+                  <label class="form-label" for="set-footer-text">Footer Information</label>
+                  <textarea id="set-footer-text" class="form-control" maxlength="500"></textarea>
+                </div>
+              </div>
+
+              <div class="checkbox-row">
+                <label class="checkbox-label">
+                  <input id="set-show-services" type="checkbox">
+                  <span>Show Featured Services on Homepage</span>
+                </label>
+                <label class="checkbox-label">
+                  <input id="set-show-products" type="checkbox">
+                  <span>Show Featured Products on Homepage</span>
+                </label>
+                <label class="checkbox-label">
+                  <input id="set-show-gallery" type="checkbox">
+                  <span>Show Gallery Preview on Homepage</span>
+                </label>
+                <label class="checkbox-label">
+                  <input id="set-enquiry-enabled" type="checkbox">
+                  <span>Enable Contact Enquiry Form</span>
+                </label>
+              </div>
+
+              <button id="save-settings-btn" class="btn btn-primary" type="submit">Save Site Settings</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- Section 7: Enquiries -->
+        <section id="section-enquiries" class="admin-section hidden">
+          <div class="panel-header">
+            <div id="admin-enquiries-filters" class="filter-tabs">
+              <button class="filter-tab active" type="button" data-enquiry-filter="all">All</button>
+              <button class="filter-tab" type="button" data-enquiry-filter="new">New</button>
+              <button class="filter-tab" type="button" data-enquiry-filter="contacted">Contacted</button>
+              <button class="filter-tab" type="button" data-enquiry-filter="resolved">Resolved</button>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div id="admin-enquiries-table-wrap" class="table-responsive"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add / Edit Item Modal -->
+  <div id="item-modal-backdrop" class="admin-modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="item-modal-title">
+    <div class="admin-modal">
+      <div class="admin-modal-header">
+        <h3 id="item-modal-title" style="margin: 0; font-size: 1.1rem;">Add Item</h3>
+        <button id="item-modal-close" class="icon-btn" type="button" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form id="item-modal-form" novalidate>
+        <div id="item-modal-body" class="admin-modal-body"></div>
+        <div class="admin-modal-footer">
+          <button id="item-modal-cancel" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="item-modal-save" class="btn btn-primary" type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (Delete & Logout) -->
+  <div id="confirm-modal-backdrop" class="admin-modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="confirm-modal-title">
+    <div class="admin-modal admin-modal-sm">
+      <div class="admin-modal-header">
+        <h3 id="confirm-modal-title" style="margin: 0; font-size: 1.1rem;">Confirm Action</h3>
+        <button id="confirm-modal-close" class="icon-btn" type="button" aria-label="Close confirmation">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="admin-modal-body">
+        <p id="confirm-modal-message" style="margin: 0;"></p>
+      </div>
+      <div class="admin-modal-footer">
+        <button id="confirm-modal-cancel" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="confirm-modal-ok" class="btn btn-danger" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="admin.js"></script>
+</body>
+</html>

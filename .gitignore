@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.firebase/
+service-account*.json
+*-adminsdk-*.json

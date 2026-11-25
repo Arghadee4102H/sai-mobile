@@ -1,0 +1,381 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: admins
+    // Document ID: {uid} (Firebase Auth UID)
+    // Fields:
+    //   - active: bool (optional, defaults to true via .get('active', true))
+    //   - Managed exclusively via Firebase Console / Admin SDK.
+    //
+    // Collection: products
+    // Document ID: {productId}
+    // Fields:
+    //   - name: string (optional, 0..200 chars)
+    //   - description: string (optional, 0..2000 chars)
+    //   - imageUrl: string (optional, 0..2000 chars, must start with https:// if non-empty)
+    //   - imageEmbed: string (optional, 0..2500 chars)
+    //   - price: string (optional, 0..100 chars)
+    //   - categoryId: string (optional, 0..128 chars)
+    //   - categoryName: string (optional, 0..120 chars)
+    //   - available: bool (required)
+    //   - featured: bool (required)
+    //   - published: bool (required)
+    //   - displayOrder: number (required)
+    //   - createdAt: timestamp (optional, immutable once set)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: services
+    // Document ID: {serviceId}
+    // Fields:
+    //   - name: string (optional, 0..200 chars)
+    //   - description: string (optional, 0..2000 chars)
+    //   - imageUrl: string (optional, 0..2000 chars, must start with https:// if non-empty)
+    //   - imageEmbed: string (optional, 0..2500 chars)
+    //   - price: string (optional, 0..100 chars)
+    //   - categoryId: string (optional, 0..128 chars)
+    //   - categoryName: string (optional, 0..120 chars)
+    //   - featured: bool (required)
+    //   - published: bool (required)
+    //   - displayOrder: number (required)
+    //   - createdAt: timestamp (optional, immutable once set)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: gallery
+    // Document ID: {galleryId}
+    // Fields:
+    //   - title: string (optional, 0..200 chars)
+    //   - description: string (optional, 0..2000 chars)
+    //   - imageUrl: string (optional, 0..2000 chars, must start with https:// if non-empty)
+    //   - imageEmbed: string (optional, 0..2500 chars)
+    //   - categoryId: string (optional, 0..128 chars)
+    //   - categoryName: string (optional, 0..120 chars)
+    //   - displayOrder: number (required)
+    //   - published: bool (required)
+    //   - createdAt: timestamp (optional, immutable once set)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: categories
+    // Document ID: {categoryId}
+    // Fields:
+    //   - name: string (required, 1..100 chars)
+    //   - type: string (required, one of ['product', 'service', 'gallery'])
+    //   - displayOrder: number (required)
+    //   - createdAt: timestamp (optional, immutable once set)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: siteSettings
+    // Document ID: 'public' (other IDs readable/deletable by admin if present, writes restricted to 'public' schema)
+    // Fields:
+    //   - businessName: string (optional, 0..150 chars)
+    //   - ownerName: string (optional, 0..120 chars)
+    //   - phone: string (optional, 0..40 chars)
+    //   - whatsapp: string (optional, 0..40 chars)
+    //   - email: string (optional, 0..150 chars)
+    //   - address: string (optional, 0..500 chars)
+    //   - hoursMorning: string (optional, 0..100 chars)
+    //   - hoursEvening: string (optional, 0..100 chars)
+    //   - hoursDays: string (optional, 0..150 chars)
+    //   - mapsUrl: string (optional, 0..2000 chars, must start with https:// if non-empty)
+    //   - logoUrl: string (optional, 0..2000 chars, must start with https:// if non-empty)
+    //   - heroTitle: string (optional, 0..200 chars)
+    //   - heroDescription: string (optional, 0..1000 chars)
+    //   - showFeaturedServices: bool (optional)
+    //   - showFeaturedProducts: bool (optional)
+    //   - showGalleryPreview: bool (optional)
+    //   - enquiryFormEnabled: bool (optional)
+    //   - footerText: string (optional, 0..500 chars)
+    //   - createdAt: timestamp (optional, immutable once set)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: enquiries
+    // Document ID: {enquiryId}
+    // Fields:
+    //   - firstName: string (required, 1..80 chars)
+    //   - lastName: string (required, 1..80 chars)
+    //   - mobile: string (required, 7..20 chars)
+    //   - email: string (required, 0..150 chars)
+    //   - enquiryType: string (required, 1..80 chars)
+    //   - itemSelection: string (required, 0..200 chars)
+    //   - message: string (required, 1..2000 chars)
+    //   - status: string (required, 'new' on create; bounded string on admin update)
+    //   - createdAt: timestamp (required, must equal request.time on create, immutable on update)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Admin status is derived exclusively from the locked-down admins/{uid} allowlist
+    // (which clients cannot list, create, update, or delete).
+    function isAdmin() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', true) == true;
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function isValidString(data, field, minLen, maxLen) {
+      return field in data &&
+        data[field] is string &&
+        data[field].size() >= minLen &&
+        data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        (data[field] is string &&
+         data[field].size() >= minLen &&
+         data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isValidOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] is timestamp;
+    }
+
+    function isValidOptionalHttpsUrl(data, field, maxLen) {
+      return !(field in data) ||
+        (data[field] is string &&
+         data[field].size() <= maxLen &&
+         (data[field] == '' || data[field].matches('^https://.*')));
+    }
+
+    function isCreatedAtUnchanged() {
+      return !('createdAt' in resource.data) ||
+        (('createdAt' in request.resource.data) &&
+         request.resource.data.createdAt == resource.data.createdAt);
+    }
+
+    function isEnquiryFormEnabled() {
+      return !exists(/databases/$(database)/documents/siteSettings/public) ||
+        get(/databases/$(database)/documents/siteSettings/public).data.get('enquiryFormEnabled', true) == true;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidProduct(data) {
+      return hasOnlyAllowedFields(data, [
+          'name', 'description', 'imageUrl', 'imageEmbed', 'price',
+          'categoryId', 'categoryName', 'available', 'featured',
+          'published', 'displayOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['available', 'featured', 'published', 'displayOrder']) &&
+        data.available is bool &&
+        data.featured is bool &&
+        data.published is bool &&
+        data.displayOrder is number &&
+        isValidOptionalString(data, 'name', 0, 200) &&
+        isValidOptionalString(data, 'description', 0, 2000) &&
+        isValidOptionalHttpsUrl(data, 'imageUrl', 2000) &&
+        isValidOptionalString(data, 'imageEmbed', 0, 2500) &&
+        isValidOptionalString(data, 'price', 0, 100) &&
+        isValidOptionalString(data, 'categoryId', 0, 128) &&
+        isValidOptionalString(data, 'categoryName', 0, 120) &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidService(data) {
+      return hasOnlyAllowedFields(data, [
+          'name', 'description', 'imageUrl', 'imageEmbed', 'price',
+          'categoryId', 'categoryName', 'featured', 'published',
+          'displayOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['featured', 'published', 'displayOrder']) &&
+        data.featured is bool &&
+        data.published is bool &&
+        data.displayOrder is number &&
+        isValidOptionalString(data, 'name', 0, 200) &&
+        isValidOptionalString(data, 'description', 0, 2000) &&
+        isValidOptionalHttpsUrl(data, 'imageUrl', 2000) &&
+        isValidOptionalString(data, 'imageEmbed', 0, 2500) &&
+        isValidOptionalString(data, 'price', 0, 100) &&
+        isValidOptionalString(data, 'categoryId', 0, 128) &&
+        isValidOptionalString(data, 'categoryName', 0, 120) &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidGalleryItem(data) {
+      return hasOnlyAllowedFields(data, [
+          'title', 'description', 'imageUrl', 'imageEmbed',
+          'categoryId', 'categoryName', 'displayOrder', 'published',
+          'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['displayOrder', 'published']) &&
+        data.published is bool &&
+        data.displayOrder is number &&
+        isValidOptionalString(data, 'title', 0, 200) &&
+        isValidOptionalString(data, 'description', 0, 2000) &&
+        isValidOptionalHttpsUrl(data, 'imageUrl', 2000) &&
+        isValidOptionalString(data, 'imageEmbed', 0, 2500) &&
+        isValidOptionalString(data, 'categoryId', 0, 128) &&
+        isValidOptionalString(data, 'categoryName', 0, 120) &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidCategory(data) {
+      return hasOnlyAllowedFields(data, [
+          'name', 'type', 'displayOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['name', 'type', 'displayOrder']) &&
+        isValidString(data, 'name', 1, 100) &&
+        data.type in ['product', 'service', 'gallery'] &&
+        data.displayOrder is number &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidPublicSiteSettings(data) {
+      return hasOnlyAllowedFields(data, [
+          'businessName', 'ownerName', 'phone', 'whatsapp', 'email', 'address',
+          'hoursMorning', 'hoursEvening', 'hoursDays', 'mapsUrl', 'logoUrl',
+          'heroTitle', 'heroDescription', 'showFeaturedServices',
+          'showFeaturedProducts', 'showGalleryPreview', 'enquiryFormEnabled',
+          'footerText', 'updatedAt', 'createdAt'
+        ]) &&
+        isValidOptionalString(data, 'businessName', 0, 150) &&
+        isValidOptionalString(data, 'ownerName', 0, 120) &&
+        isValidOptionalString(data, 'phone', 0, 40) &&
+        isValidOptionalString(data, 'whatsapp', 0, 40) &&
+        isValidOptionalString(data, 'email', 0, 150) &&
+        isValidOptionalString(data, 'address', 0, 500) &&
+        isValidOptionalString(data, 'hoursMorning', 0, 100) &&
+        isValidOptionalString(data, 'hoursEvening', 0, 100) &&
+        isValidOptionalString(data, 'hoursDays', 0, 150) &&
+        isValidOptionalHttpsUrl(data, 'mapsUrl', 2000) &&
+        isValidOptionalHttpsUrl(data, 'logoUrl', 2000) &&
+        isValidOptionalString(data, 'heroTitle', 0, 200) &&
+        isValidOptionalString(data, 'heroDescription', 0, 1000) &&
+        isValidOptionalBool(data, 'showFeaturedServices') &&
+        isValidOptionalBool(data, 'showFeaturedProducts') &&
+        isValidOptionalBool(data, 'showGalleryPreview') &&
+        isValidOptionalBool(data, 'enquiryFormEnabled') &&
+        isValidOptionalString(data, 'footerText', 0, 500) &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidEnquiryFields(data) {
+      return hasOnlyAllowedFields(data, [
+          'firstName', 'lastName', 'mobile', 'email', 'enquiryType',
+          'itemSelection', 'message', 'status', 'createdAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'firstName', 'lastName', 'mobile', 'email', 'enquiryType',
+          'itemSelection', 'message', 'status', 'createdAt'
+        ]) &&
+        isValidString(data, 'firstName', 1, 80) &&
+        isValidString(data, 'lastName', 1, 80) &&
+        isValidString(data, 'mobile', 7, 20) &&
+        isValidString(data, 'email', 0, 150) &&
+        isValidString(data, 'enquiryType', 1, 80) &&
+        isValidString(data, 'itemSelection', 0, 200) &&
+        isValidString(data, 'message', 1, 2000) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidEnquiryCreate(data) {
+      return isValidEnquiryFields(data) &&
+        data.status == 'new' &&
+        data.createdAt == request.time;
+    }
+
+    function isValidEnquiryUpdate(data) {
+      return isValidEnquiryFields(data) &&
+        isValidString(data, 'status', 1, 40) &&
+        data.createdAt == resource.data.createdAt;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. Admins allowlist: users may only check their own document; never list or write from clients.
+    match /admins/{uid} {
+      allow get: if isOwner(uid);
+      allow list, create, update, delete: if false;
+    }
+
+    // 2. Products catalog: public reads only published items; admins have full validated CRUD.
+    match /products/{productId} {
+      allow read: if isAdmin() || resource.data.published == true;
+      allow create: if isAdmin() && isValidProduct(request.resource.data);
+      allow update: if isAdmin() && isValidProduct(request.resource.data) && isCreatedAtUnchanged();
+      allow delete: if isAdmin();
+    }
+
+    // 3. Services catalog: public reads only published items; admins have full validated CRUD.
+    match /services/{serviceId} {
+      allow read: if isAdmin() || resource.data.published == true;
+      allow create: if isAdmin() && isValidService(request.resource.data);
+      allow update: if isAdmin() && isValidService(request.resource.data) && isCreatedAtUnchanged();
+      allow delete: if isAdmin();
+    }
+
+    // 4. Gallery items: public reads only published items; admins have full validated CRUD.
+    match /gallery/{galleryId} {
+      allow read: if isAdmin() || resource.data.published == true;
+      allow create: if isAdmin() && isValidGalleryItem(request.resource.data);
+      allow update: if isAdmin() && isValidGalleryItem(request.resource.data) && isCreatedAtUnchanged();
+      allow delete: if isAdmin();
+    }
+
+    // 5. Categories: public read for storefront filters (no PII); admins have full validated CRUD.
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidCategory(request.resource.data);
+      allow update: if isAdmin() && isValidCategory(request.resource.data) && isCreatedAtUnchanged();
+      allow delete: if isAdmin();
+    }
+
+    // 6. Site settings: public may only read 'public'; admins can manage 'public' with strict schema validation.
+    match /siteSettings/{settingId} {
+      allow read: if settingId == 'public' || isAdmin();
+      allow create: if isAdmin() && settingId == 'public' && isValidPublicSiteSettings(request.resource.data);
+      allow update: if isAdmin() && settingId == 'public' && isValidPublicSiteSettings(request.resource.data) && isCreatedAtUnchanged();
+      allow delete: if isAdmin();
+    }
+
+    // 7. Customer enquiries (PII): write-only for public when enabled; read/update/delete strictly admin-only.
+    match /enquiries/{enquiryId} {
+      allow read: if isAdmin();
+      allow create: if isEnquiryFormEnabled() && isValidEnquiryCreate(request.resource.data);
+      allow update: if isAdmin() && isValidEnquiryUpdate(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 8. Default deny fallback for all other paths.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
