@@ -1354,7 +1354,7 @@ function openItemModal(kind, existingRecord) {
     imgInput.className = "form-control";
     imgInput.style.minHeight = "76px";
     imgInput.maxLength = 2500;
-    imgInput.placeholder = "Paste HTTPS Image URL, [img]https://...[/img], or <img src=\"https://...\">";
+    imgInput.placeholder = "Paste IMGBB embed code (HTML full linked, BBCode full linked, or Direct link: https://i.ibb.co/...)";
     imgInput.value = existingRecord?.imageEmbed || existingRecord?.imageUrl || "";
 
     const imgGroup = createFormField("Image URL / BBCode / HTML Embed (Optional, HTTPS only)", imgInput, true);

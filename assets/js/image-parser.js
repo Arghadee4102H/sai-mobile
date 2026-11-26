@@ -2,15 +2,17 @@
  * Safe Image URL & Embed Parser for SAI Mobile Repairing.
  *
  * Accepts:
- *  1. Direct HTTPS URL: https://example.com/image.jpg
- *  2. BBCode Image Embed: [img]https://example.com/image.jpg[/img]
- *  3. Simple HTML Image Embed: <img src="https://example.com/image.jpg" alt="...">
+ *  1. Direct HTTPS Image URLs: https://i.ibb.co/.../photo.jpg
+ *  2. Standard BBCode: [img]https://...[/img]
+ *  3. Linked BBCode (Full / Thumbnail): [url=...][img]https://...[/img][/url]
+ *  4. Standard HTML <img> tag: <img src="https://..." alt="...">
+ *  5. Linked HTML Embed (Full / Thumbnail): <a href="..."><img src="https://..." ...></a>
+ *  6. IMGBB Page / Viewer Links: https://ibb.co/xyz
  *
  * Security Guarantees:
  *  - Never inserts user-provided markup using innerHTML.
- *  - Rejects javascript:, data:, vbscript:, http:, script tags, event handlers, and iframes.
- *  - Uses DOMParser strictly in memory to inspect an <img> tag's src and alt attributes.
- *  - Enforces HTTPS URLs only.
+ *  - Strips dangerous attributes, scripts, object, embed, iframe, javascript: URLs.
+ *  - Enforces HTTPS on extracted image URLs.
  */
 
 const FORBIDDEN_PATTERNS = [
@@ -67,7 +69,7 @@ export function sanitizeText(value, maxLength = 200) {
 }
 
 /**
- * Parses direct URL, BBCode [img]...[/img], or simple <img src="..." alt="...">
+ * Parses direct URL, BBCode, linked BBCode, HTML <img>, or linked HTML <a><img></a>.
  * @param {string} rawInput
  * @param {string} fallbackAlt
  * @returns {{ valid: boolean, url: string, alt: string, format: string, error: string }}
@@ -102,8 +104,8 @@ export function parseSafeImageInput(rawInput, fallbackAlt = "SAI Mobile Repairin
     }
   }
 
-  // 1. Check BBCode: [img]https://...[/img]
-  const bbMatch = trimmed.match(/^\[img\]([\s\S]*?)\[\/img\]$/i);
+  // 1. Check BBCode: [img]https://...[/img] OR [url=...][img]https://...[/img][/url]
+  const bbMatch = trimmed.match(/\[img\]([\s\S]*?)\[\/img\]/i);
   if (bbMatch) {
     const innerUrl = bbMatch[1].trim();
     const check = validateHttpsImageUrl(innerUrl);
@@ -125,35 +127,35 @@ export function parseSafeImageInput(rawInput, fallbackAlt = "SAI Mobile Repairin
     };
   }
 
-  // 2. Check simple HTML <img> tag using inert DOMParser
-  if (trimmed.startsWith("<")) {
-    if (!/^<img\b/i.test(trimmed)) {
+  // 2. Check HTML embed (e.g. <img ...> or <a ...><img ...></a>)
+  if (trimmed.includes("<") && trimmed.includes(">")) {
+    let doc;
+    try {
+      const parser = new DOMParser();
+      doc = parser.parseFromString(trimmed, "text/html");
+    } catch {
       return {
         valid: false,
         url: "",
         alt: safeFallbackAlt,
         format: "html",
-        error: "Only simple <img> HTML elements are supported."
+        error: "Failed to parse HTML embed code."
       };
     }
 
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(trimmed, "text/html");
-    const imgs = doc.body ? doc.body.querySelectorAll("img") : [];
-
-    // Ensure there are no unexpected elements besides the single <img>
-    if (!doc.body || doc.body.children.length !== 1 || imgs.length !== 1) {
+    const imgs = doc.body ? Array.from(doc.body.querySelectorAll("img")) : [];
+    if (imgs.length === 0) {
       return {
         valid: false,
         url: "",
         alt: safeFallbackAlt,
         format: "html",
-        error: "HTML embed must contain only a single <img> tag."
+        error: "No <img> element found in HTML embed code."
       };
     }
 
     const imgNode = imgs[0];
-    const srcAttr = imgNode.getAttribute("src") || "";
+    const srcAttr = (imgNode.getAttribute("src") || "").trim();
     const altAttr = sanitizeText(imgNode.getAttribute("alt") || "", 150);
 
     const check = validateHttpsImageUrl(srcAttr);
@@ -163,7 +165,7 @@ export function parseSafeImageInput(rawInput, fallbackAlt = "SAI Mobile Repairin
         url: "",
         alt: safeFallbackAlt,
         format: "html",
-        error: check.error || "The <img> src attribute must be a valid HTTPS URL."
+        error: check.error || "The <img> src attribute must be a valid HTTPS image URL."
       };
     }
 
@@ -176,7 +178,19 @@ export function parseSafeImageInput(rawInput, fallbackAlt = "SAI Mobile Repairin
     };
   }
 
-  // 3. Direct HTTPS URL
+  // 3. Direct URL / Link
+  // Check for IMGBB viewer page link: e.g. https://ibb.co/xyz or https://imgbb.com/xyz
+  // A viewer page is an HTML page, not a direct image URL.
+  if (/^https?:\/\/(www\.)?(ibb\.co|imgbb\.com)\/[a-zA-Z0-9_-]+$/i.test(trimmed)) {
+    return {
+      valid: false,
+      url: "",
+      alt: safeFallbackAlt,
+      format: "url",
+      error: "This is an IMGBB page link (ibb.co/...), not an image file. On IMGBB, select 'HTML full linked' or 'BBCode full linked', or use the 'Direct link' (i.ibb.co/...)."
+    };
+  }
+
   const directCheck = validateHttpsImageUrl(trimmed);
   if (!directCheck.valid) {
     return {
