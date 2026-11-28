@@ -274,11 +274,11 @@ body.public-site [contenteditable="true"] {
 }
 
 .brand-logo-img {
-  height: 38px;
-  width: auto;
-  max-width: 140px;
+  height: 44px;
+  width: 44px;
   object-fit: contain;
-  border-radius: var(--radius-sm);
+  border-radius: 50%;
+  box-shadow: var(--shadow-xs);
 }
 
 .brand-mark {
